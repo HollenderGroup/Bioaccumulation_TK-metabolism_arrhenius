@@ -25,7 +25,7 @@ The key element of this repository is the R-integration of a one-compartment TK 
 
 1. Make sure to provide all necessary input data (tissue and water concentrations), water temperatures.
 2. Open `TK_metabolism_arrhenius_calibration.R` and follow the instructions. **Do not forget to update the molar weights of your analytes!**
-3. For validation use `TK_metabolism_validation_mesocosm.R` and follow the instructions there. An input file including the Arrhenius fits (`Arrhenius_results.xlsx`) may be needed.
+3. For validation use `TK_metabolism_validation_mesocosm.R` and follow the instructions there. An input file including the Arrhenius fits (`raths_dff_arrhenius_result_SI_B5_B6`) may be needed.
 
 
 ##  Citation
