@@ -1,26 +1,30 @@
 ###############################################################################
 ###############################################################################
 ##
-##    Temperature corrected TK-metabolims (TK-metabolism-temp)
-##
 ##   VALIDATION OF THE CALIBRATED TK-METABOLISM MODEL AGAINST THE MESOCOSM
 ##   STUDY (MesoTK1) WITH ARRHENIUS TEMPERATURE CORRECTION
 ##
 ##   parent compound (diflufenican)  --->  BTP (AE B107137)
 ##
-##   Companion script to TK_metabolism_model.R (calibration) and
-##   TK_arrhenius.R (Arrhenius analysis of the calibrated rate constants).
-##   Johannes Raths, 2026. R script: October 2026.
+##   Code accompanying:
+##     Raths, J.; Stäuble, C.; Hermann, M.; Hollender, J. From laboratory to
+##     mesocosm: Temperature and species dependent toxicokinetics of the
+##     fluorinated herbicide Diflufenican. ES&T Toxicology (in revision).
+##     [update with the final reference and DOI]
+##
+##   Run TK_metabolism_calibration.R first (it writes the parameter sets of
+##   the AE1 reference model to TK_output/, e.g.
+##   TK_output/DFF_reference_model_2026-12-08_151109.xlsx).
 ##
 ###############################################################################
 ###############################################################################
 ##
 ##  WHAT THIS SCRIPT DOES
 ##  ---------------------
-##  The rate constants calibrated in the laboratory (AE0 + AE1 pooled, full TK
-##  design, 20.25 degC) are transferred to the mesocosm, where the water
-##  temperature changes over the day (logger every 5 min). Every rate constant
-##  follows the measured water temperature T(t) with the Arrhenius equation
+##  The rate constants calibrated in the laboratory are transferred to the
+##  mesocosm, where the water temperature changes over the day (logger every
+##  5 min). Every rate constant follows the measured water temperature T(t)
+##  with the Arrhenius equation
 ##
 ##        k(T) = A * exp(-T_A / T)                T in K, T_A = Ea/R in K
 ##
@@ -28,37 +32,29 @@
 ##  concentrations as exposure, and compared with the measured tissue
 ##  concentrations of diflufenican and AE B107137 in A. aquaticus.
 ##
-##  Which T_A is used for which rate constant (SECTION 1.6):
-##     ku               : T_A of ku
-##     ke, km and kem   : T_A of k1 = ke + km (total parent loss), because the
-##                        T_A of ke, km and kem could not be estimated reliably
-##
-##  TWO MODEL VERSIONS (switch in SECTION 1.7; run one or both)
-##  ------------------------------------------------------------
-##  "reference" : the AE0+AE1 rate constants are kept exactly and only scaled
-##                with temperature:
-##                    k(T) = k_ref * exp(-T_A * (1/T - 1/T_ref))
-##                (= the equation above with A = k_ref * exp(T_A / T_ref)).
-##                At 20.25 degC the model is identical to the calibration.
-##  "intercept" : the Arrhenius regression lines of ALL calibrations
-##                (AE0+AE1, AE2, AE4) are used, i.e. A AND T_A come from the
-##                Arrhenius fit; no reference temperature:
+##  TWO MODEL VERSIONS (both are run)
+##  ---------------------------------
+##  "intercept" (Equation 6 of the paper): the Arrhenius regression lines of
+##                all calibrations (AE1, AE2, AE4), i.e. A AND T_A from the
+##                Arrhenius fit (SI B5/B6); no reference temperature:
 ##                    k(T) = A * exp(-T_A / T)
-##                ku     : the weighted Arrhenius line of ku (T_A of ku)
-##                ke, km : the weighted Arrhenius line of k1 (T_A of k1),
-##                         split into ke and km with the AE0+AE1 ratios
-##                         ke/k1 and km/k1
-##                kem    : a weighted Arrhenius line through the kem
-##                         estimates with the slope fixed to T_A of k1
-##                (A is calculated from the rate-constant file with the same
-##                 weights as in TK_arrhenius.R, w = 1/SE^2 of ln k; for ku and
-##                 k1 this reproduces lnA in Arrhenius_results.xlsx exactly.)
-##  "none"      : optional reference run WITHOUT temperature correction
-##                (AE0+AE1 rate constants at all temperatures); useful as a
-##                baseline for the AIC comparison.
+##                k_u,p        : line of k_u,p (T_A of k_u,p)
+##                k_e,p, k_m   : line of k_e,p + k_m (T_A of k_e,p + k_m),
+##                               split into k_e,p and k_m with the AE1 ratios
+##                               (k_e,p = 0.54 * A; k_m =  0.46 * A)
+##                k_e,m        : weighted line through the k_e,m estimates with
+##                               the slope fixed to T_A of k_e,p + k_m
 ##
-##  THE MODEL (identical to TK_metabolism_model.R / BYOM derivatives.m)
-##  --------------------------------------------------------------------
+##  "reference" (Equation 7 of the paper): the AE1 rate constants (20.4 °C)
+##                are scaled with ONE database T_A for all rate constants
+##                (AmP, A. aquaticus: 6800 +/- 730 K):
+##                    k(T) = k_ref * exp(-T_A * (1/T - 1/T_ref))
+##
+##  NOTATION (script -> paper)
+##     ku -> k_u,p,  ke -> k_e,p,  km -> k_m,  kem -> k_e,m,  k1 = ke + km
+##
+##  THE MODEL (identical to TK_metabolism_calibration.R / BYOM derivatives.m)
+##  -------------------------------------------------------------------------
 ##      dCp/dt = ku(T) * Cw_p(t)  -  ke(T) * Cp  -  km(T) * Cp
 ##      dCm/dt = km(T) * Cp       -  kem(T) * Cm
 ##   Cp, Cm  internal concentration of parent and BTP     [umol/kg ww]
@@ -86,11 +82,10 @@
 ##   model is solved for every draw, and the CI band is the 2.5-97.5% range.
 ##   Each version gets the uncertainty of ITS OWN parameter source:
 ##   "reference" (k = k_ref * exp(-T_A (1/T - 1/T_ref))):
-##     CI_TA_SE          T_A(ku) and T_A(k1) ~ normal(mean, SE), independent;
-##                       the lines rotate around T_ref
+##     CI_TA_SE          T_A ~ normal(6800, 730 K); the lines rotate around T_ref
 ##     CI_REF_PARAMETERS k_ref = one parameter set (ku, ke, km, kem) drawn at
-##                       random from the AE0+AE1 parameter sets of the 95%
-##                       region (parameter-space explorer of the calibration).
+##                       random from the AE1 parameter sets of the 95% region
+##                       (parameter-space explorer of the calibration).
 ##                       Whole sets are drawn, so the correlations (e.g. km and
 ##                       kem) are kept.
 ##   "intercept" (k = A * exp(-T_A / T), Arrhenius regression lines):
@@ -98,11 +93,10 @@
 ##                       their weighted centroid (where the slope and the
 ##                       height of a weighted regression line are independent)
 ##     CI_LINE_HEIGHT    height of each line at its centroid ~ normal(0, SE),
-##                       SE = sigma_hat * sqrt(1 / sum(w)) as in lm() of
-##                       TK_arrhenius.R (the grey band of the Arrhenius figure).
-##                       The AE0+AE1 CIs are NOT added here: they are already
-##                       part of the regression (no double counting).
-##   "none": only CI_REF_PARAMETERS (no temperature correction).
+##                       SE = sigma_hat * sqrt(1 / sum(w)) as in lm() of the
+##                       Arrhenius regression (grey band of the Arrhenius figure).
+##                       The AE1 CIs are NOT added here: they are already part
+##                       of the regression (no double counting).
 ##   Not included: residual (animal-to-animal) variability, i.e. the bands are
 ##   confidence bands of the mean model, not prediction intervals.
 ##
@@ -136,22 +130,21 @@
 ##          used here (PE_MAX_ABS) follows the worked GUTS example of EFSA
 ##          (SPPE "within +/-20%" of the observed survival, section 4.1.4.5).
 ##
-##  OUTPUT (folder OUTPUT_DIR in the working directory, one sub-folder per run)
-##   <RUN_NAME>_<version>_figure*.png           figures per version and layout
-##        _figure.png                   2 x 2 panels, treatments overlaid
-##        _figure_treatment_rows.png    3 x 4 panels (rows = treatments)
-##        _figure_treatment_columns.png 4 x 3 panels (columns = treatments)
+##  OUTPUT (folder OUTPUT_DIR in the repository folder, one sub-folder per run)
+##   <RUN_NAME>_<version>_figure.png           4 x 3 panels (columns = treatments):
+##        intercept = Figure 5 of the paper, reference = Figure S13 (SI A)
 ##   <RUN_NAME>_validation_results.xlsx        quality of fit, rate constants,
 ##                                              modelled time courses, ...
 ##   <RUN_NAME>_log.txt                        settings and console output
 ##
 ##  HOW TO USE
-##   1. Adjust SECTION 1 (files, switches, figure settings).
-##   2. Run the whole script (Ctrl+Shift+Enter / source).
+##   1. Run TK_metabolism_calibration.R (AE1 reference model).
+##   2. Run this script (RStudio: "Source"). The defaults in SECTION 1
+##      reproduce the results of the paper.
 ##   You do NOT need to change anything below SECTION 1.
 ##
-##  Packages: ggplot2, patchwork, readxl, writexl (required); deSolve,
-##            rstudioapi (optional)
+##  Packages: ggplot2 (>= 3.5.0 for minor ticks), patchwork, readxl, writexl,
+##            scales (required); deSolve, ggtext, ragg, rstudioapi (optional)
 ##
 ###############################################################################
 
@@ -167,21 +160,44 @@
 ## ---------------------------------------------------------------------------
 ## 1.1  Files and folders
 ## ---------------------------------------------------------------------------
-# Working directory: all input files are in this folder (use "/" not "\")
-setwd("C:/Onedrive/OneDrive - Eawag/Offline Working/Johannes_Projects/Paper_007_DFF/01_Rscript_others/04_Mesocosm")
+# The working directory is set to the folder of this script (the repository
+# folder); all input files are in this folder.
+local({
+  p <- ""
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)          # Rscript
+  if (length(a)) p <- sub("^--file=", "", a[1])
+  if (!nzchar(p)) for (fr in rev(sys.frames()))                    # source()
+    if (!is.null(fr$ofile)) { p <- fr$ofile; break }
+  if (!nzchar(p) && requireNamespace("rstudioapi", quietly = TRUE) &&
+      rstudioapi::isAvailable())                                   # RStudio editor
+    p <- tryCatch(rstudioapi::getSourceEditorContext()$path, error = function(e) "")
+  if (nzchar(p)) setwd(dirname(normalizePath(p)))
+  else message("Script folder not found; working directory: ", getwd())
+})
 
-# File names in the working directory (or a full path).
-# "" = choose the file with a file browser instead.
-DATA_FILE          <- "raths_dff_SI_B01.xlsx"         # measured concentrations (long format, SI B01)
-TEMPERATURE_FILE   <- "raths_dff_SI_B04.xlsx"         # temperature loggers of the mesocosm (SI B04)
-RATE_CONSTANT_FILE <- "rate_constants_AE0-AE4.xlsx"   # calibrated rate constants
-ARRHENIUS_FILE     <- "Arrhenius_results.xlsx"        # results of TK_arrhenius.R
+# Input files (all in the repository folder):
+DATA_FILE        <- "raths_dff_SI_B01.xlsx"
+#   measured concentrations of diflufenican and AE B107137 in water and tissue
+#   (long format, SI B1); the mesocosm rows (MesoTK1) are used
+TEMPERATURE_FILE <- "raths_dff_SI_B04.xlsx"
+#   water temperature loggers of the mesocosms, every 5 min (SI B4)
+ARRHENIUS_FILE   <- "raths_dff_arrhenius_result_SI_B5_B6.xlsx"
+#   sheet "input_rate_constants": calibrated rate constants of all laboratory
+#                                 experiments with 95% CIs (SI B5); the AE1 row
+#                                 is the reference model (T_ref = 20.4 degC)
+#   sheet "arrhenius_results"   : T_A and SE of the Arrhenius regressions (SI B6)
+PARAMETER_SAMPLE_FILE <- "auto"
+#   parameter sets of the 95% region of the AE1 reference model (sheet
+#   "parameter_sample"), written by TK_metabolism_calibration.R:
+#   "auto" = the NEWEST .xlsx in TK_output/ with this sheet, e.g.
+#            TK_output/DFF_reference_model_2026-12-08_151109.xlsx
+#   or give the file name, e.g. "TK_output/DFF_reference_model_2026-12-08_151109.xlsx"
 
 DATA_SHEET    <- 1         # sheet (number or name) of DATA_FILE
 LOGGER_SHEET  <- 1         # sheet of TEMPERATURE_FILE
 
-OUTPUT_DIR    <- "TK_validation_output"   # relative name = sub-folder of the working directory
-RUN_NAME      <- "DFF_MesoTK1"            # prefix of all output files
+OUTPUT_DIR    <- "TK_validation_output"   # sub-folder of the repository folder
+RUN_NAME      <- "DFF_mesocosm_validation"            # prefix of all output files
 
 
 ## ---------------------------------------------------------------------------
@@ -250,9 +266,9 @@ BTP_MOLAR_MASS    <- 283.20           # g/mol, C13H8F3NO3
 ## ---------------------------------------------------------------------------
 ## 1.5  Calibrated TK parameters (reference)
 ## ---------------------------------------------------------------------------
-# Row of RATE_CONSTANT_FILE (column "model_run") with the reference parameters
-# ku, ke, km, kem and its temperature T_C (= T_ref of version "reference").
-REFERENCE_RUN <- "AE0_AE1_pooled"     # AE0 | 20.1 + AE1 | 20.4 -> 20.25 degC
+# Row of sheet "input_rate_constants" (column "model_run") with the reference
+# parameters ku, ke, km, kem and its temperature T_C (= T_ref of "reference").
+REFERENCE_RUN <- "AE1 | 20.4"
 
 # Initial internal concentrations [ug/kg ww] (MesoTK1 has no tissue data at t = 0)
 X0_PARENT <- 0
@@ -262,57 +278,41 @@ X0_BTP    <- 0
 ## ---------------------------------------------------------------------------
 ## 1.6  Arrhenius temperatures T_A
 ## ---------------------------------------------------------------------------
-# Which T_A is used for which rate constant:
+# Version "intercept" (Equation 6): fitted T_A from ARRHENIUS_FILE
+#   ku          : T_A of ku    (5750 +/- 1530 K)
+#   ke, km, kem : T_A of k1 = ke + km (6470 +/- 1980 K), because the T_A of
+#                 ke, km and kem could not be estimated reliably
 TA_FOR <- c(ku = "ku", ke = "k1", km = "k1", kem = "k1")
-
-# "file"   : T_A and SE from ARRHENIUS_FILE (sheet arrhenius_results:
-#            ku 5686.9 +/- 946.8 K, k1 6382.5 +/- 1754.8 K)  (DEFAULT)
-# "manual" : the values below (rounded values for cross-validation)
-TA_SOURCE <- "file"
-TA_MANUAL <- data.frame(rate = c("ku", "k1"),
-                        T_A  = c(5690, 6380),     # K
-                        SE   = c( 950, 1750))     # K
+# Version "reference" (Equation 7): one database T_A for all rate constants
+# (AmP entry Asellus_aquaticus; Roshchin & Mazelev 1979)
+TA_DATABASE_K  <- 6800     # K
+TA_DATABASE_SE <- 730      # K
 
 
 ## ---------------------------------------------------------------------------
 ## 1.7  Model versions
 ## ---------------------------------------------------------------------------
-# "reference" : AE0+AE1 rate constants scaled from T_ref with T_A
-# "intercept" : Arrhenius regression lines (A and T_A), no reference temperature
-# "none"      : no temperature correction (optional baseline for the AIC)
-# One, two or all three, e.g. c("reference", "intercept")
+# "intercept" : Arrhenius regression lines (A and T_A), no reference temperature (Eq. 6)
+# "reference" : AE1 rate constants scaled from T_ref with the database T_A (Eq. 7)
 MODEL_VERSIONS <- c("reference", "intercept")
 
 # Version "intercept": which calibrated estimates define the line (A) of each
 # rate constant (the slope is always T_A of TA_FOR):
-#   the rate itself (e.g. kem = "kem") : weighted line through its own estimates
-#   another rate (ke = "k1")           : line of that rate x AE0+AE1 ratio
-#                                        (e.g. ke = k1_line * ke_ref / k1_ref)
-#   "reference"                        : anchored at AE0+AE1 (as version "reference")
+#   the rate itself (kem = "kem") : weighted line through its own estimates
+#   another rate (ke = "k1")      : line of that rate x AE1 ratio
+#                                   (e.g. ke = k1_line * ke_ref / k1_ref)
 INTERCEPT_FROM <- c(ku = "ku", ke = "k1", km = "k1", kem = "kem")
-# Calibrations used for these lines ("all" = every row of RATE_CONSTANT_FILE,
-# or a vector of model_run names, e.g. c("AE0_AE1_pooled", "AE2 | 15.6", ...))
-INTERCEPT_RUNS <- "all"
+
+
 
 
 ## ---------------------------------------------------------------------------
 ## 1.8  Uncertainty (Monte Carlo, CI bands)
 ## ---------------------------------------------------------------------------
 # Sources of uncertainty in the CI bands (TRUE = included):
-CI_TA_SE          <- TRUE   # SE of T_A (ku and k1)        versions "reference", "intercept"
-CI_REF_PARAMETERS <- TRUE   # AE0+AE1 parameter sets       versions "reference", "none"
-CI_LINE_HEIGHT    <- TRUE   # SE of the Arrhenius lines    version  "intercept"
-
-# AE0+AE1 parameter sets (only for CI_REF_PARAMETERS): output of
-# TK_metabolism_model.R for the pooled AE0+AE1 run (version with the
-# "parameter_sample" sheet).
-#   "auto" : the NEWEST file matching PARAMETER_SAMPLE_PATTERN anywhere in the
-#            working directory or its sub-folders (e.g. TK_output_for_CIs/...)
-#   or a file name / path, e.g. "TK_output_for_CIs/AE0_AE1_2026-10-18_230512/
-#            DFF_AE0_AE1_pooled_parameters_quality_of_fit.xlsx"
-PARAMETER_SAMPLE_FILE    <- "auto"
-PARAMETER_SAMPLE_PATTERN <- "AE0_AE1_pooled_parameters_quality_of_fit\\.xlsx$"
-PARAMETER_SAMPLE_SHEET <- "parameter_sample"
+CI_TA_SE          <- TRUE   # SE of T_A                    both versions
+CI_REF_PARAMETERS <- TRUE   # AE1 parameter sets           version "reference"
+CI_LINE_HEIGHT    <- TRUE   # SE of the Arrhenius lines    version "intercept"
 
 N_MC        <- 1000     # number of Monte Carlo draws (1000 is plenty; 200 for a quick look)
 CI_LEVEL    <- 0.95     # width of the CI band
@@ -350,14 +350,7 @@ TREATMENT_COLOURS <- c(Amb = "#3B75AF", E = "#EF8636", HW = "#B4182D")
 BAND_ALPHA  <- 0.22       # transparency of the CI bands
 GRID_COL    <- "#E6E6E6"  # horizontal grid lines (as Arrhenius figure)
 BASE_SIZE   <- 8          # font size [pt] (Arrhenius figure: pointsize 8)
-# Layouts (one PNG each; one, two or all three):
-#   "overview"          : 2 x 2 panels a-d, treatments overlaid
-#   "treatment_rows"    : 3 x 4 panels, rows = treatments, columns = a-d
-#   "treatment_columns" : 4 x 3 panels, rows = a-d, columns = treatments
-FIGURE_LAYOUTS <- c("overview", "treatment_rows", "treatment_columns")
-FIG_SIZE_MM <- list(overview          = c(width = 180, height = 140),   # 180 mm =
-                    treatment_rows    = c(width = 180, height = 150),   # double column
-                    treatment_columns = c(width = 180, height = 210))
+FIG_SIZE_MM <- c(width = 180, height = 210)   # 4 x 3 panels, 180 mm = double column
 # Axis ranges (NULL = automatic). Values outside a range stay in all
 # calculations; points, lines and bands are only cut off at the panel edge.
 AXIS_LIMITS <- list(water  = c(0, 1.1),    # water concentration [ug/L]
@@ -368,10 +361,11 @@ AXIS_LIMITS <- list(water  = c(0, 1.1),    # water concentration [ug/L]
 AXIS_BREAKS <- list(water = seq(0, 1, by = 0.25),
                     btp   = seq(0, 100, by = 25))
 # Version-specific ranges / ticks: replace the entry above for that version only
-AXIS_LIMITS_VERSION <- list(reference = list(btp = c(0, 160)))
-AXIS_BREAKS_VERSION <- list(reference = list(btp = seq(0, 150, by = 50)))
+AXIS_LIMITS_VERSION <- list(reference = list(btp = c(0, 160)),
+                            intercept = list(btp = c(0, 80)))
+AXIS_BREAKS_VERSION <- list(reference = list(btp = seq(0, 150, by = 50)),
+                            intercept = list(btp = seq(0, 80, by = 20)))
 X_LIMITS <- c(Amb = 14, E = 10, HW = 3)    # time axis 0 - X_LIMITS [d] per treatment
-# (overview layout: 0 - largest value)
 MINOR_TICKS <- TRUE       # unlabelled ticks between the labelled ones (ggplot2 >= 3.5.0)
 # AE B107137 in the water (dotted line, triangles; measured, not used by the model)
 #   "auto": plotted unless it is below BTP_WATER_MIN_FRACTION of the parent
@@ -380,7 +374,7 @@ PLOT_BTP_WATER         <- "auto"
 POINT_ALPHA    <- 0.8     # transparency of the measured points (overlaps look darker)
 COLOURED_STRIPS <- TRUE   # treatment names in their colour (needs package ggtext)
 BTP_WATER_MIN_FRACTION <- 0.05
-SHOW_QC_IN_PANELS <- TRUE # treatment layouts: NRMSE, PPC, PE of each treatment
+SHOW_QC_IN_PANELS <- TRUE # NRMSE, PPC, PE of each treatment
 # printed in the tissue panels
 PNG_DPI     <- 600
 SHOW_TREF_LINE <- TRUE    # dashed T_ref line in the temperature panel
@@ -476,9 +470,9 @@ tw_mean <- function(t, y) {                    # time-weighted mean (trapezoid)
 }
 RATE_NAMES <- c("ku", "ke", "km", "kem")
 RATE_UNITS <- c(ku = "L/kg ww/d", ke = "1/d", km = "1/d", kem = "1/d")
-VERSION_LABELS <- c(reference = "Arrhenius anchored at the AE0+AE1 calibration (T_ref)",
-                    intercept = "Arrhenius regression lines (A and T_A, no T_ref)",
-                    none      = "No temperature correction (AE0+AE1 rate constants)")
+VERSION_LABELS <- c(reference = paste0("Arrhenius anchored at the ", REFERENCE_RUN, " calibration (T_ref), ",
+                                       "database T_A = ", TA_DATABASE_K, " K (AmP)"),
+                    intercept = "Arrhenius regression lines (A and T_A, no T_ref)")
 STATE_NAMES <- c(parent = PARENT_NAME, btp = BTP_NAME)
 MM          <- c(parent = PARENT_MOLAR_MASS, btp = BTP_MOLAR_MASS)
 
@@ -493,40 +487,36 @@ if (!all(names(TREATMENTS) %in% names(LOGGER_COLUMNS)))
 if (!all(names(TREATMENTS) %in% names(TREATMENT_COLOURS)))
   stop("Every treatment in TREATMENTS needs a colour in TREATMENT_COLOURS.")
 if (N_MC < 10) stop("N_MC should be at least 10 (better 1000).")
+TR <- names(TREATMENTS)
 if (!all(TR %in% names(X_LIMITS))) stop("X_LIMITS needs a value for every treatment.")
 if (!all(c(names(AXIS_LIMITS_VERSION), names(AXIS_BREAKS_VERSION)) %in% names(VERSION_LABELS)))
   stop("AXIS_LIMITS_VERSION / AXIS_BREAKS_VERSION: names must be model versions (",
        paste(names(VERSION_LABELS), collapse = ", "), ").")
 if (!all(c("water", "temp", "parent", "btp") %in% names(AXIS_LIMITS)))
   stop("AXIS_LIMITS needs the entries water, temp, parent and btp (NULL = automatic).")
-if (!length(FIGURE_LAYOUTS) || !all(FIGURE_LAYOUTS %in% names(FIG_SIZE_MM)))
-  stop("FIGURE_LAYOUTS must be one or more of: ", paste(names(FIG_SIZE_MM), collapse = ", "))
-TR <- names(TREATMENTS)
 
 
 ###############################################################################
 ## SECTION 3 : Read the input files
 ###############################################################################
 
-DATA_FILE          <- choose_file(DATA_FILE,          "Select the measured concentrations (SI B01)")
-TEMPERATURE_FILE   <- choose_file(TEMPERATURE_FILE,   "Select the temperature loggers (SI B04)")
-RATE_CONSTANT_FILE <- choose_file(RATE_CONSTANT_FILE, "Select the calibrated rate constants")
-ARRHENIUS_FILE     <- if (TA_SOURCE == "file")
-  choose_file(ARRHENIUS_FILE, "Select the Arrhenius results") else ARRHENIUS_FILE
-USE_PSAMPLE <- CI_REF_PARAMETERS && any(c("reference", "none") %in% MODEL_VERSIONS)
+DATA_FILE        <- choose_file(DATA_FILE,        "Select the measured concentrations (SI B01)")
+TEMPERATURE_FILE <- choose_file(TEMPERATURE_FILE, "Select the temperature loggers (SI B04)")
+ARRHENIUS_FILE   <- choose_file(ARRHENIUS_FILE,   "Select the Arrhenius results (SI B5 & B6)")
+USE_PSAMPLE <- CI_REF_PARAMETERS && "reference" %in% MODEL_VERSIONS
 if (USE_PSAMPLE && identical(PARAMETER_SAMPLE_FILE, "auto")) {
-  hits <- list.files(getwd(), pattern = PARAMETER_SAMPLE_PATTERN, recursive = TRUE, full.names = TRUE)
+  hits <- list.files(file.path(getwd(), "TK_output"), pattern = "\\.xlsx$", full.names = TRUE)
   hits <- hits[!grepl("^~\\$", basename(hits))]                 # skip Excel lock files
+  hits <- hits[vapply(hits, function(f) "parameter_sample" %in% readxl::excel_sheets(f), logical(1))]
   if (!length(hits))
-    stop("No file matching '", PARAMETER_SAMPLE_PATTERN, "' found in ", getwd(), " or its sub-folders.\n",
-         "  Run TK_metabolism_model.R for the pooled AE0+AE1 model first, give the path in\n",
-         "  PARAMETER_SAMPLE_FILE, or set CI_REF_PARAMETERS <- FALSE.")
+    stop("No .xlsx with the sheet 'parameter_sample' found in ", file.path(getwd(), "TK_output"), ".\n",
+         "  Run TK_metabolism_calibration.R first, give the file in PARAMETER_SAMPLE_FILE,\n",
+         "  or set CI_REF_PARAMETERS <- FALSE.")
   PARAMETER_SAMPLE_FILE <- hits[which.max(file.mtime(hits))]     # newest
-  if (length(hits) > 1) message(length(hits), " parameter-sample files found; using the newest.")
+  if (length(hits) > 1) message(length(hits), " calibration result files found; using the newest.")
 }
-PARAMETER_SAMPLE_FILE <- if (USE_PSAMPLE)
-  choose_file(PARAMETER_SAMPLE_FILE, "Select the AE0+AE1 parameter sets (..._parameters_quality_of_fit.xlsx)") else
-    PARAMETER_SAMPLE_FILE
+if (USE_PSAMPLE)
+  PARAMETER_SAMPLE_FILE <- choose_file(PARAMETER_SAMPLE_FILE, "Select the calibration results (..._TK_results.xlsx)")
 
 # Output folder: <OUTPUT_DIR>/<RUN_NAME>_<date_time>
 if (!grepl("^(/|~|[A-Za-z]:|\\\\\\\\)", OUTPUT_DIR))
@@ -540,8 +530,7 @@ say(" TK model validation: ", EXPERIMENT, "  (", format(Sys.time(), "%Y-%m-%d %H
 say("=====================================================================")
 say("Data          : ", DATA_FILE)
 say("Temperatures  : ", TEMPERATURE_FILE)
-say("Rate constants: ", RATE_CONSTANT_FILE)
-if (TA_SOURCE == "file") say("Arrhenius     : ", ARRHENIUS_FILE)
+say("Arrhenius     : ", ARRHENIUS_FILE)
 if (USE_PSAMPLE)        say("Parameter sets: ", PARAMETER_SAMPLE_FILE)
 say("Output        : ", OUT)
 
@@ -647,11 +636,12 @@ for (tr in TR) {
 TEMP_DF <- do.call(rbind, TEMP_DF)
 
 ## 3.3 Calibrated rate constants (reference) ------------------------------------------------
-rc <- as.data.frame(readxl::read_excel(RATE_CONSTANT_FILE, sheet = 1))
+rc <- as.data.frame(readxl::read_excel(ARRHENIUS_FILE, sheet = "input_rate_constants"))
 rc <- rc[!is.na(rc$model_run), ]
+names(rc) <- sub("^ke_plus_km", "k1", names(rc))      # k1 = ke + km
 need <- c("model_run", "T_C", as.vector(outer(c("ku", "k1", "ke", "km", "kem"), c("", "_lo", "_hi"), paste0)))
 if (!all(need %in% names(rc)))
-  stop("RATE_CONSTANT_FILE needs the columns: ", paste(setdiff(need, names(rc)), collapse = ", "))
+  stop("Sheet input_rate_constants needs the columns: ", paste(setdiff(need, names(rc)), collapse = ", "))
 ref <- rc[rc$model_run == REFERENCE_RUN, ]
 if (nrow(ref) != 1) stop("REFERENCE_RUN '", REFERENCE_RUN, "' not found (once) in column model_run.")
 REF    <- c(ku = ref$ku, ke = ref$ke, km = ref$km, kem = ref$kem)
@@ -662,46 +652,40 @@ say("")
 say("Reference parameters (", REFERENCE_RUN, ", T_ref = ", fmt(T_REF_C, 4), " degC = ",
     fmt(T_REF_K, 5), " K):")
 for (r in RATE_NAMES) say(sprintf("  %-4s = %s %s", r, fmt(REF[[r]], 5), RATE_UNITS[[r]]))
-if (ref$ke <= ref$ke_lo * 1.01)
-  say("  (ke is at the lower bound of its search range: elimination of the parent",
-      " is dominated by biotransformation)")
 
 ## 3.4 Arrhenius temperatures ---------------------------------------------------------------
 TA_RATES <- unique(unname(TA_FOR))
-if (TA_SOURCE == "file") {
-  sh <- readxl::excel_sheets(ARRHENIUS_FILE)
-  ar <- as.data.frame(readxl::read_excel(ARRHENIUS_FILE,
-                                         sheet = if ("arrhenius_results" %in% sh) "arrhenius_results" else 1))
-  TA <- data.frame(rate = ar$rate, T_A = ar$T_A_K, SE = ar$SE_T_A)
-} else if (TA_SOURCE == "manual") {
-  TA <- TA_MANUAL
-} else stop("TA_SOURCE must be \"file\" or \"manual\".")
+ar <- as.data.frame(readxl::read_excel(ARRHENIUS_FILE, sheet = "arrhenius_results"))
+TA <- data.frame(rate = ifelse(ar$rate == "ke + km", "k1", ar$rate), T_A = ar$T_A_K, SE = ar$SE_T_A)
 TA <- TA[match(TA_RATES, TA$rate), ]
 if (any(is.na(TA$T_A))) stop("T_A missing for: ", paste(TA_RATES[is.na(TA$T_A)], collapse = ", "))
 rownames(TA) <- TA$rate
+# T_A table per model version: "intercept" = fitted T_A, "reference" = database T_A
+TA_DB <- data.frame(rate = TA_RATES, T_A = TA_DATABASE_K, SE = TA_DATABASE_SE, row.names = TA_RATES)
+TA_V  <- setNames(lapply(MODEL_VERSIONS, function(v) if (v == "reference") TA_DB else TA), MODEL_VERSIONS)
 say("")
-say("Arrhenius temperatures (", TA_SOURCE, "):")
+say("Arrhenius temperatures:")
 for (r in RATE_NAMES)
-  say(sprintf("  %-4s uses T_A of %-3s = %s +/- %s K (Ea = %s kJ/mol)", r, TA_FOR[[r]],
-              fmt(TA[TA_FOR[[r]], "T_A"], 5), fmt(TA[TA_FOR[[r]], "SE"], 4),
-              fmt(TA[TA_FOR[[r]], "T_A"] * 8.314 / 1000, 3)))
+  say(sprintf("  %-4s intercept: T_A of %-3s = %s +/- %s K (Ea = %s kJ/mol);  reference: %s +/- %s K",
+              r, TA_FOR[[r]], fmt(TA[TA_FOR[[r]], "T_A"], 5), fmt(TA[TA_FOR[[r]], "SE"], 4),
+              fmt(TA[TA_FOR[[r]], "T_A"] * 8.314 / 1000, 3), TA_DATABASE_K, TA_DATABASE_SE))
 
 
-## 3.5 AE0+AE1 parameter sets of the 95% region (CI_REF_PARAMETERS) ------------------
+## 3.5 AE1 parameter sets of the 95% region (CI_REF_PARAMETERS) ----------------------
 PSAMPLE <- NULL
 if (USE_PSAMPLE) {
   sh <- readxl::excel_sheets(PARAMETER_SAMPLE_FILE)
-  if (!PARAMETER_SAMPLE_SHEET %in% sh)
-    stop("Sheet '", PARAMETER_SAMPLE_SHEET, "' not found in ", basename(PARAMETER_SAMPLE_FILE), ".\n",
-         "  Run TK_metabolism_model.R (version with the parameter_sample export) for the pooled\n",
-         "  AE0+AE1 model with FIT_METHOD = \"parspace\", or set CI_REF_PARAMETERS <- FALSE.")
-  PSAMPLE <- as.data.frame(readxl::read_excel(PARAMETER_SAMPLE_FILE, sheet = PARAMETER_SAMPLE_SHEET))
+  if (!"parameter_sample" %in% sh)
+    stop("Sheet 'parameter_sample' not found in ", basename(PARAMETER_SAMPLE_FILE), ".\n",
+         "  Run TK_metabolism_calibration.R (FIT_METHOD = \"parspace\"), or set CI_REF_PARAMETERS <- FALSE.")
+  PSAMPLE <- as.data.frame(readxl::read_excel(PARAMETER_SAMPLE_FILE, sheet = "parameter_sample"))
+  if ("model" %in% names(PSAMPLE)) PSAMPLE <- PSAMPLE[PSAMPLE$model == REFERENCE_RUN, ]
   if (!all(RATE_NAMES %in% names(PSAMPLE)) || nrow(PSAMPLE) < 2)
-    stop("The parameter sample in ", basename(PARAMETER_SAMPLE_FILE), " has no sets or lacks ",
-         paste(RATE_NAMES, collapse = ", "), ".")
+    stop("The parameter sample in ", basename(PARAMETER_SAMPLE_FILE), " has no sets of ", REFERENCE_RUN,
+         " or lacks ", paste(RATE_NAMES, collapse = ", "), ".")
   PSAMPLE <- PSAMPLE[stats::complete.cases(PSAMPLE[, RATE_NAMES]), ]
   say("")
-  say("AE0+AE1 parameter sets of the 95% region: ", nrow(PSAMPLE), " sets (", basename(PARAMETER_SAMPLE_FILE), ")")
+  say(REFERENCE_RUN, " parameter sets of the 95% region: ", nrow(PSAMPLE), " sets (", basename(PARAMETER_SAMPLE_FILE), ")")
   for (r in RATE_NAMES)
     say(sprintf("  %-4s %s - %s %s  (set 1 = best fit: %s; %s: %s)", r, fmt(min(PSAMPLE[[r]]), 4),
                 fmt(max(PSAMPLE[[r]]), 4), RATE_UNITS[[r]], fmt(PSAMPLE[[r]][1], 5),
@@ -709,7 +693,7 @@ if (USE_PSAMPLE) {
   dev_best <- max(abs(unlist(PSAMPLE[1, RATE_NAMES]) / REF[RATE_NAMES] - 1))
   if (dev_best > 0.02)
     say("  ! The best set of the sample differs by up to ", fmt(100 * dev_best, 2), "% from ", REFERENCE_RUN,
-        " in RATE_CONSTANT_FILE: are both from the same calibration run?")
+        " in ARRHENIUS_FILE (input_rate_constants): are both from the same calibration?")
 }
 
 
@@ -723,17 +707,13 @@ if (USE_PSAMPLE) {
 ##    intercept : (weighted mean 1/T, weighted geometric mean of the
 ##                 calibrated estimates) = point of the weighted Arrhenius line
 ##                 that does not depend on the slope; x ratio for ke, km
-##    none      : (1/T_ref, k_ref) and T_A = 0
 ##  Monte Carlo: T_A draws rotate the line around the anchor point; the
-##  AE0+AE1 parameter sets ("reference", "none") or the SE of the line height
+##  AE1 parameter sets ("reference") or the SE of the line height
 ##  ("intercept") move k_anchor.
 
 ## 4.1 Anchor of the weighted Arrhenius line of one rate (version "intercept") ---------
-runs <- if (identical(INTERCEPT_RUNS, "all")) rc$model_run else INTERCEPT_RUNS
-if (!all(runs %in% rc$model_run))
-  stop("INTERCEPT_RUNS not found: ", paste(setdiff(runs, rc$model_run), collapse = ", "))
-rcI <- rc[rc$model_run %in% runs, ]
-TREF_TXT  <- format(round(T_REF_C + 1e-9, 1), nsmall = 1)   # label, e.g. 20.25 -> "20.3"
+rcI <- rc                                                     # all calibrations (AE1, AE2, AE4)
+TREF_TXT  <- format(round(T_REF_C + 1e-9, 1), nsmall = 1)   # label, e.g. "20.4"
 #   L: rate whose calibrated estimates define the line; TA_L: its slope (T_A)
 #   Returns the anchor (centroid) and the SE of ln k at the centroid:
 #   SE = sigma_hat * sqrt(1/sum(w)), sigma_hat^2 = sum(w * resid^2) / df, with
@@ -742,7 +722,7 @@ TREF_TXT  <- format(round(T_REF_C + 1e-9, 1), nsmall = 1)   # label, e.g. 20.25 
 line_anchor <- function(L, TA_L) {
   y  <- log(rcI[[L]])
   se <- (log(rcI[[paste0(L, "_hi")]]) - log(rcI[[paste0(L, "_lo")]])) / (2 * 1.96)
-  w  <- 1 / se^2                                      # as in TK_arrhenius.R
+  w  <- 1 / se^2                                      # as in the Arrhenius regression
   x  <- 1 / (rcI$T_C + 273.15)
   xc <- sum(w * x) / sum(w); yc <- sum(w * y) / sum(w)
   res <- y - (yc - TA_L * (x - xc))
@@ -752,13 +732,14 @@ line_anchor <- function(L, TA_L) {
 
 ## 4.2 Anchor table per model version ---------------------------------------------------
 make_anchors <- function(version) {
+  TA <- TA_V[[version]]
   out <- data.frame(rate = RATE_NAMES, TA_rate = unname(TA_FOR[RATE_NAMES]),
                     k_anchor = NA_real_, x_anchor = NA_real_, use_TA = 1, how = "",
                     line = "reference", SE_ln_anchor = 0, stringsAsFactors = FALSE)
   rownames(out) <- RATE_NAMES
   for (r in RATE_NAMES) {
     src <- INTERCEPT_FROM[[r]]
-    if (version %in% c("reference", "none") || src == "reference") {
+    if (version == "reference") {
       out[r, c("k_anchor", "x_anchor")] <- c(REF[[r]], 1 / T_REF_K)
       out[r, "how"] <- paste0(REFERENCE_RUN, " value at T_ref = ", fmt(T_REF_C, 4), " degC")
     } else {
@@ -772,7 +753,6 @@ make_anchors <- function(version) {
           paste0("weighted Arrhenius line of ", src, " x ", REFERENCE_RUN, " ratio ", r, "/", src,
                  " = ", fmt(share, 4))
     }
-    if (version == "none") { out[r, "use_TA"] <- 0; out[r, "how"] <- paste0(out[r, "how"], "; no T correction") }
   }
   out$T_anchor_C <- 1 / out$x_anchor - 273.15
   out$T_A        <- TA[out$TA_rate, "T_A"] * out$use_TA
@@ -811,18 +791,19 @@ subset_draws <- function(D, idx) list(TA = lapply(D$TA, `[`, idx), KA = lapply(D
 
 ## 4.4 Best estimate and Monte Carlo draws per version -----------------------------------
 best_draw <- function(v) {
-  anc <- ANCHORS[[v]]
+  anc <- ANCHORS[[v]]; TA <- TA_V[[v]]
   list(TA = setNames(lapply(TA_RATES, function(r) TA[r, "T_A"]), TA_RATES),
        KA = setNames(lapply(RATE_NAMES, function(r) anc[r, "k_anchor"]), RATE_NAMES))
 }
 make_draws <- function(v) {
+  TA <- TA_V[[v]]
   anc <- ANCHORS[[v]]; D <- best_draw(v); src <- character(0); set_id <- NA
   D$TA <- lapply(D$TA, rep, N_MC); D$KA <- lapply(D$KA, rep, N_MC)
-  if (CI_TA_SE && v != "none") {                         # slope: T_A ~ normal(mean, SE)
+  if (CI_TA_SE) {                                        # slope: T_A ~ normal(mean, SE)
     D$TA <- setNames(lapply(TA_RATES, function(r) pmax(rnorm(N_MC, TA[r, "T_A"], TA[r, "SE"]), 0)), TA_RATES)
     src <- c(src, "T_A (SE)")
   }
-  if (CI_REF_PARAMETERS && v %in% c("reference", "none")) {   # AE0+AE1 parameter sets
+  if (CI_REF_PARAMETERS && v == "reference") {           # AE1 parameter sets
     set_id <- sample.int(nrow(PSAMPLE), N_MC, replace = TRUE)
     for (r in RATE_NAMES) if (anc[r, "line"] == "reference") D$KA[[r]] <- PSAMPLE[[r]][set_id]
     src <- c(src, paste0(REFERENCE_RUN, " parameter sets"))
@@ -1119,9 +1100,6 @@ sc_fill <- scale_fill_manual("Treatment",   values = COLS, labels = LAB, breaks 
 ## ranges > 6 d, else every 1 d (minor 0.5 d).
 brk_x   <- function(l) seq(0, l[2], by = if (diff(l) > 6) 2 else 1)
 minor_x <- function(l) seq(0, l[2], by = if (diff(l) > 6) 1 else 0.5)
-sc_x <- scale_x_continuous("Time [d]", limits = c(0, max(X_LIMITS[TR])), breaks = brk_x,
-                           minor_breaks = minor_x, oob = scales::oob_keep,
-                           expand = expansion(mult = c(0.02, 0.02)))
 sc_x_free <- scale_x_continuous("Time [d]", breaks = brk_x, minor_breaks = minor_x,
                                 expand = expansion(mult = c(0.02, 0.03)))
 x_blank <- function()             # sets 0 - X_LIMITS per treatment (free time axes)
@@ -1146,14 +1124,6 @@ minor_ticks <- function()
 LAB_W  <- expression(italic(C)[w] ~ "[\u00b5g" ~ L^-1 * "]")
 LAB_T  <- "Water temperature [\u00b0C]"
 LAB_CT <- expression(italic(C)[tissue] ~ "[\u00b5g" ~ kg^-1 ~ "ww]")
-
-qof_txt <- function(v, st) {
-  q <- QOF[QOF$version == v & QOF$compound == STATE_NAMES[[st]] & QOF$treatment == "all (pooled)", ]
-  if (!nrow(q)) return(NULL)
-  paste0("R\u00b2 = ", sprintf("%.2f", q$R2), ", NRMSE = ", sprintf("%.0f", q$NRMSE_pct), "%",
-         if (!is.na(q$PPC_pct)) paste0(", PPC = ", sprintf("%.0f", q$PPC_pct), "%") else "",
-         "\nPE = ", sprintf("%+.0f", q$PE_pct), "%  (pooled)")
-}
 
 ## Water data in long format: parent (model input, solid, circles) and, if
 ## SHOW_BTP_WATER, AE B107137 (measured only, dotted, triangles)
@@ -1180,53 +1150,11 @@ water_layers <- function(v, pt_size = 1.9) list(
   geom_point(data = water_points(), aes(time, y, fill = treatment, shape = compound),
              colour = "white", size = pt_size, stroke = 0.35, alpha = POINT_ALPHA),
   sc_lt, sc_sh)
-WATER_NOTE <- paste0(PARENT_NAME, ": solid line (model input) and circles",
-                     if (SHOW_BTP_WATER) paste0("; ", BTP_NAME, ": dotted line and triangles (measured, not used by the model)") else "")
 
-## 8.2 Panels of the overview layout -------------------------------------------------------
-panel_water <- function(v) {
-  ggplot() + water_layers(v) +
-    sc_col + sc_fill + sc_x + sc_y("water", LAB_W, v = v) +
-    labs(title = "Water concentration", subtitle = "Points: measured; lines: linear interpolation\n") +
-    theme_tk() + minor_ticks() +
-    guides(colour = "none", fill = "none",
-           linetype = guide_legend(order = 2), shape = guide_legend(order = 2,
-                                                                    override.aes = list(fill = "grey45", colour = "grey30", size = 2)))
-}
-panel_temp <- function(v) {
-  p <- ggplot(TEMP_DF, aes(time, T_C, colour = treatment)) +
-    geom_line(linewidth = 0.7, alpha = 0.85) +
-    sc_col + sc_x + sc_y("temp", LAB_T, v = v) +
-    labs(title = "Water temperature",
-         subtitle = if (v == "reference" && SHOW_TREF_LINE)
-           paste0("Logger data (5 min)\ndashed: T_ref = ", TREF_TXT, " \u00b0C") else
-             "Logger data (5 min)\n") +
-    theme_tk() + minor_ticks() + theme(legend.position = "none")
-  if (v == "reference" && SHOW_TREF_LINE)
-    p <- p + geom_hline(yintercept = T_REF_C, linetype = "22", colour = "grey30", linewidth = 0.4)
-  p
-}
-panel_tissue <- function(v, st, legend = FALSE) {
-  m <- MODEL[MODEL$version == v, ]
-  m$y <- m[[paste0(st, "_ug_kg")]]; m$lo <- m[[paste0(st, "_ug_kg_lo")]]; m$hi <- m[[paste0(st, "_ug_kg_hi")]]
-  o <- TISSUE; o$y <- o[[paste0(st, "_ug")]]; o <- o[!is.na(o$y), ]
-  p <- ggplot() +
-    geom_ribbon(data = m, aes(time_d, ymin = lo, ymax = hi, fill = treatment), alpha = BAND_ALPHA) +
-    geom_line(data = m, aes(time_d, y, colour = treatment), linewidth = 0.7) +
-    geom_point(data = o, aes(time, y, fill = treatment), shape = 21,
-               colour = "white", size = 1.9, stroke = 0.35, alpha = POINT_ALPHA) +
-    sc_col + sc_fill + sc_x + sc_y(st, LAB_CT, v = v) +
-    labs(title = paste(STATE_NAMES[[st]], "in tissue"), subtitle = qof_txt(v, st)) +
-    theme_tk() + minor_ticks() +
-    guides(colour = guide_legend(order = 1), fill = guide_legend(order = 1))
-  if (!legend) p <- p + theme(legend.position = "none")
-  p
-}
+## 8.2 Panels: one facet per treatment (columns = treatments) ----------------------------
 
-## 8.3 Panels of the treatment layouts: one facet per treatment -------------------------
-#   dir = "rows"    : facets stacked (rows = treatments), strip on the right
-#   dir = "columns" : facets side by side (columns = treatments), strip on top
-#   Every treatment has its own time axis (0 - X_LIMITS); y axes as AXIS_LIMITS.
+#   Facets side by side (columns = treatments), strip on top. Every treatment
+#   has its own time axis (0 - X_LIMITS); y axes as AXIS_LIMITS.
 fac <- function(d) { d$treatment <- factor(d$treatment, levels = TR); d }
 USE_GGTEXT <- COLOURED_STRIPS && requireNamespace("ggtext", quietly = TRUE)
 if (COLOURED_STRIPS && !USE_GGTEXT)
@@ -1234,10 +1162,9 @@ if (COLOURED_STRIPS && !USE_GGTEXT)
 STRIP_LAB <- if (USE_GGTEXT)
   setNames(sprintf("<span style='color:%s'>%s</span>", TREATMENT_COLOURS[TR], TREATMENTS[TR]), TR) else
     TREATMENTS[TR]
-facet_tr <- function(dir)
+facet_tr <- function()
   facet_wrap(~ treatment, scales = "free_x", labeller = as_labeller(STRIP_LAB),
-             ncol = if (dir == "rows") 1 else length(TR),
-             strip.position = if (dir == "rows") "right" else "top")
+             ncol = length(TR), strip.position = "top")
 theme_alt <- function()                               # compact rows, coloured strips
   theme(legend.position = "none",
         plot.title  = element_text(face = "bold", size = BASE_SIZE + 2, hjust = 0, margin = margin(b = 2)),
@@ -1259,21 +1186,21 @@ qc_labels <- function(v, st) {
                             "\nPE ", sprintf("%+.0f", q$PE_pct), "%", ok_sym(q$PE_ok)))
 }
 
-alt_temp <- function(v, dir, letter) {
+alt_temp <- function(v, letter) {
   p <- ggplot(fac(TEMP_DF), aes(time, T_C, colour = treatment)) +
     geom_line(linewidth = 0.6, alpha = 0.9) + x_blank() +
-    facet_tr(dir) + sc_col + sc_x_free + sc_y("temp", LAB_T, v = v) +
+    facet_tr() + sc_col + sc_x_free + sc_y("temp", LAB_T, v = v) +
     labs(title = paste0(letter, "   Water temperature")) +
     theme_tk() + minor_ticks() + theme_alt()
   if (v == "reference" && SHOW_TREF_LINE)               # reference temperature (dashed)
     p <- p + geom_hline(yintercept = T_REF_C, linetype = "22", colour = TXT_COL, linewidth = 0.4)
   p
 }
-alt_water <- function(v, dir, letter) {
+alt_water <- function(v, letter) {
   L <- water_layers(v, pt_size = 1.7)
   L[[1]]$data <- fac(L[[1]]$data); L[[2]]$data <- fac(L[[2]]$data)
   p <- ggplot() + L + x_blank() +
-    facet_tr(dir) + sc_col + sc_fill + sc_x_free + sc_y("water", LAB_W, v = v) +
+    facet_tr() + sc_col + sc_fill + sc_x_free + sc_y("water", LAB_W, v = v) +
     labs(title = paste0(letter, "   Water concentration")) +
     theme_tk() + minor_ticks() + theme_alt()
   # key for the water lines, top right of the first panel
@@ -1289,7 +1216,7 @@ alt_water <- function(v, dir, letter) {
     geom_text(data = key, aes(x = 0.65 * xr, y = y, label = compound), hjust = 0, vjust = 0.5,
               size = TXT_SIZE, colour = "grey25", inherit.aes = FALSE)
 }
-alt_tissue <- function(v, st, dir, letter) {
+alt_tissue <- function(v, st, letter) {
   m <- fac(MODEL[MODEL$version == v, ])
   m$y <- m[[paste0(st, "_ug_kg")]]; m$lo <- m[[paste0(st, "_ug_kg_lo")]]; m$hi <- m[[paste0(st, "_ug_kg_hi")]]
   o <- fac(TISSUE); o$y <- o[[paste0(st, "_ug")]]; o <- o[!is.na(o$y), ]
@@ -1298,7 +1225,7 @@ alt_tissue <- function(v, st, dir, letter) {
     geom_line(data = m, aes(time_d, y, colour = treatment), linewidth = 0.7) +
     geom_point(data = o, aes(time, y, fill = treatment), shape = 21,
                colour = "white", size = 1.7, stroke = 0.3, alpha = POINT_ALPHA) + x_blank() +
-    facet_tr(dir) + sc_col + sc_fill + sc_x_free +
+    facet_tr() + sc_col + sc_fill + sc_x_free +
     sc_y(st, LAB_CT, top = if (SHOW_QC_IN_PANELS) 0.40 else 0.06, v = v) +
     labs(title = paste0(letter, "   ", STATE_NAMES[[st]], " in tissue")) +
     theme_tk() + minor_ticks() + theme_alt()
@@ -1308,14 +1235,14 @@ alt_tissue <- function(v, st, dir, letter) {
   p
 }
 
-## 8.4 Assemble and save --------------------------------------------------------------------
+## 8.3 Assemble and save --------------------------------------------------------------------
 # PNG with ragg if installed (renders the tick/cross symbols reliably), else cairo
-save_fig <- function(fig, file, layout) {
+save_fig <- function(fig, file) {
   dev <- if (requireNamespace("ragg", quietly = TRUE)) ragg::agg_png else
     function(filename, width, height, ...)
       grDevices::png(filename, width = width, height = height, units = "in", res = PNG_DPI, ..., type = "cairo")
-  ggsave(paste0(file, ".png"), fig, device = dev, width = FIG_SIZE_MM[[layout]][["width"]],
-         height = FIG_SIZE_MM[[layout]][["height"]], units = "mm", dpi = PNG_DPI, bg = "white")
+  ggsave(paste0(file, ".png"), fig, device = dev, width = FIG_SIZE_MM[["width"]],
+         height = FIG_SIZE_MM[["height"]], units = "mm", dpi = PNG_DPI, bg = "white")
 }
 annotate_fig <- function(fig, v, extra = "", tags = TRUE) {
   band_txt <- if (!HAS_BAND[[v]]) "no CI band" else
@@ -1330,23 +1257,13 @@ annotate_fig <- function(fig, v, extra = "", tags = TRUE) {
     theme = theme(plot.title   = element_text(face = "bold", size = BASE_SIZE + 2, margin = margin(b = 2)),
                   plot.caption = element_text(colour = "grey35", size = BASE_SIZE - 0.5, hjust = 0)))
 }
-build_figure <- function(v, layout) {
-  if (layout == "overview")
-    return(annotate_fig((panel_water(v) + panel_temp(v)) /
-                          (panel_tissue(v, "parent", legend = TRUE) + panel_tissue(v, "btp")) +
-                          plot_layout(guides = "collect"), v))
-  dir <- if (layout == "treatment_rows") "rows" else "columns"
+build_figure <- function(v) {
   # order: a temperature, b water concentration, c parent, d BTP (letter in the title)
-  p <- list(alt_temp(v, dir, "a"), alt_water(v, dir, "b"),
-            alt_tissue(v, "parent", dir, "c"), alt_tissue(v, "btp", dir, "d"))
-  if (dir == "rows") {                       # treatment names only right of the last column
-    for (i in 1:3) p[[i]] <- p[[i]] + theme(strip.text = element_blank())
-    fig <- wrap_plots(p, nrow = 1)
-  } else {                                   # treatment names only above the first row
-    for (i in 2:4) p[[i]] <- p[[i]] + theme(strip.text = element_blank())
-    for (i in 1:3) p[[i]] <- p[[i]] + theme(axis.title.x = element_blank())
-    fig <- wrap_plots(p, ncol = 1)
-  }
+  p <- list(alt_temp(v, "a"), alt_water(v, "b"),
+            alt_tissue(v, "parent", "c"), alt_tissue(v, "btp", "d"))
+  for (i in 2:4) p[[i]] <- p[[i]] + theme(strip.text = element_blank())   # treatment names only on top
+  for (i in 1:3) p[[i]] <- p[[i]] + theme(axis.title.x = element_blank())
+  fig <- wrap_plots(p, ncol = 1)
   annotate_fig(fig, v, tags = FALSE, extra = paste0(
     if (v == "reference" && SHOW_TREF_LINE)
       paste0(" Dashed line in a: reference temperature of the calibration (", TREF_TXT, " \u00b0C).") else "",
@@ -1355,14 +1272,13 @@ build_figure <- function(v, layout) {
       " \u2713 / \u2717 = criterion met / not met (NRMSE \u2264 %g%%, PPC \u2265 %g%%, |PE| \u2264 %g%%)."),
       NRMSE_MAX, PPC_MIN, PE_MAX_ABS) else ""))
 }
-FIG_SUFFIX <- c(overview = "", treatment_rows = "_treatment_rows", treatment_columns = "_treatment_columns")
 FIGS <- list(); fig_files <- character(0)
-for (v in MODEL_VERSIONS) for (lay in FIGURE_LAYOUTS) {
-  fig <- build_figure(v, lay)
-  FIGS[[paste(v, lay)]] <- fig
-  save_fig(fig, out_file(v, "_figure", FIG_SUFFIX[[lay]]), lay)
-  fig_files <- c(fig_files, paste0(RUN_NAME, "_", v, "_figure", FIG_SUFFIX[[lay]], ".png"))
-  if (lay == FIGURE_LAYOUTS[1]) print(fig)
+for (v in MODEL_VERSIONS) {
+  fig <- build_figure(v)
+  FIGS[[v]] <- fig
+  save_fig(fig, out_file(v, "_figure"))
+  fig_files <- c(fig_files, paste0(RUN_NAME, "_", v, "_figure.png"))
+  print(fig)
 }
 say("")
 say("Figures saved: ", paste(fig_files, collapse = ", "))
@@ -1400,21 +1316,23 @@ RATES_TAB <- rbind(REF_ROW, RATES_TAB); rownames(RATES_TAB) <- NULL
 
 ## 9.2 Settings and notes --------------------------------------------------------------------
 SETTINGS <- data.frame(setting = c(
-  "data file", "temperature file", "rate-constant file", "Arrhenius file", "experiment",
+  "data file", "temperature file", "Arrhenius file (rate constants and T_A)", "experiment",
   "treatments", "species (tissue)", "model versions",
-  "reference run", "T_ref [degC]", "T_A source",
-  paste0("T_A of ", TA_RATES, " [K]"), paste0("SE of T_A of ", TA_RATES, " [K]"),
+  "reference run", "T_ref [degC]", "T_A of version reference (Eq. 7)",
+  paste0("T_A of ", TA_RATES, " [K] (intercept)"), paste0("SE of T_A of ", TA_RATES, " [K] (intercept)"),
   "T_A used for ku / ke / km / kem", "intercept lines from (ku / ke / km / kem)", "intercept runs",
-  "CI: SE of T_A", "CI: AE0+AE1 parameter sets", "CI: SE of the Arrhenius line height",
+  "CI: SE of T_A", paste0("CI: ", REFERENCE_RUN, " parameter sets"), "CI: SE of the Arrhenius line height",
   "parameter-set file", "Monte Carlo draws", "CI level", "random seed", "max. RK4 step [d]", "output resolution [d]",
   "data transformation (R2, MLL)", "PPC acceptable [%]", "NRMSE acceptable [%]",
   "X0 parent / BTP [ug/kg ww]", "molar mass parent / BTP [g/mol]", "R version", "date"),
-  value = c(DATA_FILE, TEMPERATURE_FILE, RATE_CONSTANT_FILE, ARRHENIUS_FILE, EXPERIMENT,
+  value = c(basename(DATA_FILE), basename(TEMPERATURE_FILE), basename(ARRHENIUS_FILE), EXPERIMENT,
             paste(TR, collapse = ", "), SPECIES, paste(MODEL_VERSIONS, collapse = ", "),
-            REFERENCE_RUN, T_REF_C, TA_SOURCE, TA[TA_RATES, "T_A"], TA[TA_RATES, "SE"],
+            REFERENCE_RUN, T_REF_C,
+            paste0("database (AmP) ", TA_DATABASE_K, " +/- ", TA_DATABASE_SE, " K for all rates"),
+            TA[TA_RATES, "T_A"], TA[TA_RATES, "SE"],
             paste(TA_FOR[RATE_NAMES], collapse = " / "), paste(INTERCEPT_FROM[RATE_NAMES], collapse = " / "),
-            paste(runs, collapse = ", "), CI_TA_SE, CI_REF_PARAMETERS, CI_LINE_HEIGHT,
-            if (USE_PSAMPLE) PARAMETER_SAMPLE_FILE else "not used", N_MC, CI_LEVEL, RANDOM_SEED, STEP_MAX_D, OUTPUT_DT,
+            paste(rcI$model_run, collapse = ", "), CI_TA_SE, CI_REF_PARAMETERS, CI_LINE_HEIGHT,
+            if (USE_PSAMPLE) basename(PARAMETER_SAMPLE_FILE) else "not used", N_MC, CI_LEVEL, RANDOM_SEED, STEP_MAX_D, OUTPUT_DT,
             DATA_TRANSFORM, PPC_MIN, NRMSE_MAX, paste(X0_PARENT, X0_BTP, sep = " / "),
             paste(PARENT_MOLAR_MASS, BTP_MOLAR_MASS, sep = " / "), R.version.string,
             format(Sys.time(), "%Y-%m-%d %H:%M")), stringsAsFactors = FALSE)
@@ -1425,12 +1343,12 @@ rownames(ANCH_TAB) <- NULL
 NOTES <- data.frame(note = c(
   "Model: dCp/dt = ku(T) Cw_p(t) - (ke(T) + km(T)) Cp;  dCm/dt = km(T) Cp - kem(T) Cm  (molar units)",
   "Arrhenius: k(T) = A exp(-T_A/T) = k_anchor exp(-T_A (1/T - 1/T_anchor)); T = water temperature of the logger (linear interpolation)",
-  "reference: anchor = AE0+AE1 rate constants at T_ref; intercept: anchor = weighted Arrhenius line (w = 1/SE^2 of ln k), see sheet anchors",
+  paste0("reference: anchor = ", REFERENCE_RUN, " rate constants at T_ref; intercept: anchor = weighted Arrhenius line (w = 1/SE^2 of ln k), see sheet anchors"),
   paste0("CI band: Monte Carlo (sheet MC_draws); band = 2.5-97.5% of the draws. Sources: ",
          paste(paste0(MODEL_VERSIONS, ": ", sapply(DRAWS, function(d) if (length(d$sources)) paste(d$sources, collapse = " + ") else "none")), collapse = "; ")),
-  "T_A (SE): T_A ~ normal(mean, SE), ku and k1 independent; the lines rotate around their anchor (T_ref or weighted centroid)",
-  "AE0+AE1 parameter sets: whole sets (ku, ke, km, kem) drawn uniformly from the 95% region of the calibration (keeps correlations)",
-  "Arrhenius line height (SE): ln k at the weighted centroid ~ normal(0, sigma_hat * sqrt(1/sum w)) per line (as lm() in TK_arrhenius.R); ke and km share the k1 line",
+  "T_A (SE): T_A ~ normal(mean, SE) (intercept: ku and k1 independent; reference: database T_A); the lines rotate around their anchor (T_ref or weighted centroid)",
+  paste0(REFERENCE_RUN, " parameter sets: whole sets (ku, ke, km, kem) drawn uniformly from the 95% region of the calibration (keeps correlations)"),
+  "Arrhenius line height (SE): ln k at the weighted centroid ~ normal(0, sigma_hat * sqrt(1/sum w)) per line (as lm() of the Arrhenius regression); ke and km share the k1 line",
   "Exposure: mean water concentration of the parent per sampling time, linear interpolation, constant after the last sample",
   paste0("Tissue data: ", SPECIES, " only (other Species entries ignored)"),
   "R2 and MLL on the transformed scale (DATA_TRANSFORM); AIC = 2 MLL (no fitted parameters): compare versions only",

@@ -1,0 +1,87 @@
+=====================================================================
+ TK model validation: MesoTK1  (2026-12-08 15:37)
+=====================================================================
+Data          : C:\Onedrive\OneDrive - Eawag\Offline Working\Johannes_Projects\Paper_007_DFF\32_Github\raths_dff_SI_B01.xlsx
+Temperatures  : C:\Onedrive\OneDrive - Eawag\Offline Working\Johannes_Projects\Paper_007_DFF\32_Github\raths_dff_SI_B04.xlsx
+Arrhenius     : C:\Onedrive\OneDrive - Eawag\Offline Working\Johannes_Projects\Paper_007_DFF\32_Github\raths_dff_arrhenius_result_SI_B5_B6.xlsx
+Parameter sets: C:\Onedrive\OneDrive - Eawag\Offline Working\Johannes_Projects\Paper_007_DFF\32_Github\TK_calibration_output\DFF_reference_model_2026-12-08_151109.xlsx
+Output        : C:/Onedrive/OneDrive - Eawag/Offline Working/Johannes_Projects/Paper_007_DFF/32_Github/TK_validation_output/DFF_mesocosm_validation_2026-12-08_153710
+
+Data per treatment (water samples / tissue samples of A. aquaticus):
+  Amb  Ambient (Amb)     20 /  30   (0 - 13.12 d)
+  E    Elevated (E)      18 /  27   (0 - 9.150 d)
+  HW   Heatwave (HW)     12 /  18   (0 - 3.067 d)
+  (6 tissue samples with another Species entry are ignored)
+  Excluded: HW, t = 3.067 d, replicate 1, Diflufenican = 263.8 ug/kg ww
+  Excluded: HW, t = 3.067 d, replicate 2, AE B107137 = 171.2 ug/kg ww
+  AE B107137 in the water: 31. - 148.% of the parent -> plotted (dotted line)
+
+Water temperature during the exposure (logger):
+  Amb  mean 23.4 degC (min 18.0, max 29.8), 3780 logger values
+  E    mean 27.2 degC (min 22.6, max 33.0), 2635 logger values
+  ! HW: logger covers -2.544 - 3.026 d, exposure 0 - 3.067 d: temperature held constant outside
+  HW   mean 28.6 degC (min 23.7, max 33.3), 871 logger values
+
+Reference parameters (AE1 | 20.4, T_ref = 20.40 degC = 293.55 K):
+  ku   = 1157.6 L/kg ww/d
+  ke   = 3.0326 1/d
+  km   = 2.5766 1/d
+  kem  = 2.4110 1/d
+
+Arrhenius temperatures:
+  ku   intercept: T_A of ku  = 5750.1 +/- 1531. K (Ea = 47.8 kJ/mol);  reference: 6800 +/- 730 K
+  ke   intercept: T_A of k1  = 6469.2 +/- 1978. K (Ea = 53.8 kJ/mol);  reference: 6800 +/- 730 K
+  km   intercept: T_A of k1  = 6469.2 +/- 1978. K (Ea = 53.8 kJ/mol);  reference: 6800 +/- 730 K
+  kem  intercept: T_A of k1  = 6469.2 +/- 1978. K (Ea = 53.8 kJ/mol);  reference: 6800 +/- 730 K
+
+AE1 | 20.4 parameter sets of the 95% region: 963 sets (DFF_reference_model_2026-12-08_151109.xlsx)
+  ku   953.7 - 1421. L/kg ww/d  (set 1 = best fit: 1157.6; AE1 | 20.4: 1157.6)
+  ke   0.4733 - 4.632 1/d  (set 1 = best fit: 3.0326; AE1 | 20.4: 3.0326)
+  km   1.597 - 4.728 1/d  (set 1 = best fit: 2.5766; AE1 | 20.4: 2.5766)
+  kem  1.537 - 4.450 1/d  (set 1 = best fit: 2.4110; AE1 | 20.4: 2.4110)
+
+Version "reference": Arrhenius anchored at the AE1 | 20.4 calibration (T_ref), database T_A = 6800 K (AmP)
+  ku   anchor 1158. L/kg ww/d at 20.40 degC, lnA = 30.219  (AE1 | 20.4 value at T_ref = 20.40 degC)
+  ke   anchor 3.033 1/d at 20.40 degC, lnA = 24.274  (AE1 | 20.4 value at T_ref = 20.40 degC)
+  km   anchor 2.577 1/d at 20.40 degC, lnA = 24.111  (AE1 | 20.4 value at T_ref = 20.40 degC)
+  kem  anchor 2.411 1/d at 20.40 degC, lnA = 24.045  (AE1 | 20.4 value at T_ref = 20.40 degC)
+Version "intercept": Arrhenius regression lines (A and T_A, no T_ref)
+  ku   anchor 863.2 L/kg ww/d at 20.28 degC, lnA = 26.356, SE(ln k) = 0.0562  (weighted Arrhenius line through the ku estimates (slope = T_A of ku))
+  ke   anchor 2.617 1/d at 20.25 degC, lnA = 23.011, SE(ln k) = 0.0656  (weighted Arrhenius line of k1 x AE1 | 20.4 ratio ke/k1 = 0.5406)
+  km   anchor 2.223 1/d at 20.25 degC, lnA = 22.848, SE(ln k) = 0.0656  (weighted Arrhenius line of k1 x AE1 | 20.4 ratio km/k1 = 0.4594)
+  kem  anchor 8.280 1/d at 22.75 degC, lnA = 23.976, SE(ln k) = 0.274  (weighted Arrhenius line through the kem estimates (slope = T_A of k1))
+
+Uncertainty in the CI bands (1000 Monte Carlo draws):
+  reference  T_A (SE) + AE1 | 20.4 parameter sets
+  intercept  T_A (SE) + Arrhenius line height (SE)
+
+Simulations: 2 version(s) x 3 treatments, 1000 Monte Carlo draws each ...
+Done in 43.3 secs.
+Check with deSolve::lsoda: max. relative deviation of the best estimate = 1.7e-05 (ok)
+
+Quality of fit (PPC ok >= 50%, NRMSE ok <= 50%, PE ok within +/-20%; PE > 0 = overprediction)
+  version    compound      treatment        n      R2   NRMSE%    PPC%     PE%      AIC
+  reference  Diflufenican  Amb             30  -0.739    34.8    26.7!  -4.75    -7.333
+  reference  Diflufenican  E               27  -0.773    41.1    29.6!   21.2!   -12.23
+  reference  Diflufenican  HW              17  -0.751    24.3    47.1!   8.01    -28.58
+  reference  Diflufenican  all (pooled)    74  -0.185    34.6    32.4!   8.16     35.01
+  reference  AE B107137    Amb             30   -19.1    309.!   3.33!   221.!    57.59
+  reference  AE B107137    E               27   -39.9    367.!      0!   255.!    44.45
+  reference  AE B107137    HW              17   -10.1    165.!   5.88!   194.!    11.61
+  reference  AE B107137    all (pooled)    74   -14.5    282.!   2.70!   223.!    195.2
+  intercept  Diflufenican  Amb             30  -0.353    29.7    50.0   -18.8    -14.87
+  intercept  Diflufenican  E               27  0.0789    28.3    70.4   -2.62    -29.91
+  intercept  Diflufenican  HW              17  -0.490    22.3    100.   -10.3    -31.32
+  intercept  Diflufenican  all (pooled)    74   0.189    28.2    68.9   -10.6     6.908
+  intercept  AE B107137    Amb             30 -0.0522    45.5    66.7   -18.0    -30.95
+  intercept  AE B107137    E               27  -0.443    45.2    81.5   -14.6    -45.87
+  intercept  AE B107137    HW              17  -0.408    44.2    76.5   -26.9!   -23.50
+  intercept  AE B107137    all (pooled)    74   0.123    46.4    74.3   -19.8    -17.41
+
+Version comparison (AIC of both compounds, pooled; lower = better):
+  reference  AIC = 230.23   dAIC = 241.
+  intercept  AIC = -10.506   dAIC = 0
+(Package 'ggtext' not installed: treatment names in black. install.packages("ggtext"))
+
+Figures saved: DFF_mesocosm_validation_reference_figure.png, DFF_mesocosm_validation_intercept_figure.png
+Excel saved  : DFF_mesocosm_validation_validation_results.xlsx

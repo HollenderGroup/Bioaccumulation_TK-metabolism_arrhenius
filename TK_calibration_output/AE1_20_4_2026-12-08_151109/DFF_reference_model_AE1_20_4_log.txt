@@ -1,0 +1,125 @@
+==============================================================================
+TK model with biotransformation (BYOM TK-metabolism)
+==============================================================================
+Run name : DFF_reference_model   (08-Dez-2026 15:11)
+Data file: C:\Onedrive\OneDrive - Eawag\Offline Working\Johannes_Projects\Paper_007_DFF\32_Github\raths_dff_SI_B01.xlsx
+Output   : C:\Onedrive\OneDrive - Eawag\Offline Working\Johannes_Projects\Paper_007_DFF\32_Github\TK_output
+  sheet 1: 441 rows
+  Matrices not used: Macrophyte, Leaf
+  Units in the file: medium µg/L | tissue µg/kg ww
+
+Available scenarios ("code | treatment"; medium / tissue rows):
+  "AE0 | 20.1"                       A. aquaticus    14 /  18   tissue at t = 0, 0.25, 1, 2, 3, 3.25
+  "AE1 | 20.4"                       A. aquaticus    12 /  33   tissue at t = 0, 0.08667, 0.1667, 0.2883, 1.001, 2.001, 2.085, 2.167, 2.25, 3, 4
+  "AE2 | 15.6"                       A. aquaticus     3 /   6   tissue at t = 0.08, 1.01
+  "AE2 | 19.2"                       A. aquaticus     3 /   6   tissue at t = 0.08, 1.01
+  "AE2 | 25"                         A. aquaticus     3 /   6   tissue at t = 0.08, 1.01
+  "AE2 | 28"                         A. aquaticus     2 /   3   tissue at t = 0.08
+  "AE3 | 15.5"                       G. pulex         4 /  12   tissue at t = 0, 0.09, 0.76, 1.097
+  "AE3 | 23.9"                       H. azteca        4 /  12   tissue at t = 0, 0.09, 0.76, 1.097
+  "AE4 | 15.7"                       A. aquaticus     3 /   6   tissue at t = 0.08333, 1
+  "AE4 | 20.1"                       A. aquaticus     3 /   7   tissue at t = 0, 0.08333, 1
+  "AE4 | 23.2"                       A. aquaticus     3 /   6   tissue at t = 0.08333, 1
+  "AE4 | 27.6"                       A. aquaticus     3 /   6   tissue at t = 0.08333, 1
+  "AE4 | 30.9"                       A. aquaticus     3 /   6   tissue at t = 0.08333, 1
+  "AE5 | AB | A. aquaticus"          A. aquaticus     3 /   6   tissue at t = 0.08333, 1
+  "AE5 | TR | A. aquaticus"          A. aquaticus     3 /   6   tissue at t = 0.08333, 1
+  "AE5 | AB | G. pulex"              G. pulex         3 /   6   tissue at t = 0.08333, 1
+  "AE5 | Control | G. pulex"         G. pulex         0 /   3   tissue at t = 0
+  "AE5 | RE | G. pulex"              G. pulex         3 /   6   tissue at t = 0.08333, 1
+  "AE5 | TR | G. pulex"              G. pulex         3 /   6   tissue at t = 0.08333, 1
+  "AE5 | AB | H. azteca"             H. azteca        3 /   6   tissue at t = 0.08333, 1
+  "AE5 | Control | H. azteca"        H. azteca        0 /   3   tissue at t = 0
+  "AE5 | HA"                         H. azteca        3 /   6   tissue at t = 0.08333, 1
+  "AE5 | HG"                         H. azteca        3 /   6   tissue at t = 0.08333, 1
+  "AE5 | RE | H. azteca"             H. azteca        3 /   6   tissue at t = 0.08333, 1
+  "MesoTK1 | Amb"                    A. aquaticus    20 /  30   tissue at t = 0.1292, 0.2542, 0.3917, 1.054, 2.067, 3.067, 5.038, 7.067, 9.15, 13.12
+  "MesoTK1 | Control"                A. aquaticus     2 /   0   tissue at t = 
+  "MesoTK1 | E"                      A. aquaticus    18 /  27   tissue at t = 0.1292, 0.2542, 0.3917, 1.054, 2.067, 3.067, 5.038, 7.067, 9.15
+  "MesoTK1 | HW | A. aquaticus"      A. aquaticus    12 /  18   tissue at t = 0.1292, 0.2542, 0.3917, 1.054, 2.067, 3.067
+  "MesoTK1 | HW | A. aquaticus (dead)" A. aquaticus (dead)   0 /   6   tissue at t = 0.3917, 1.054
+
+Models to calibrate (1 model(s) x 1 version(s) = 1 fits):
+   1. AE1 | 20.4                   AE1 | 20.4
+  Biotransformation: ON (parent + BTP fitted)
+  Units            : converted to umol (M Diflufenican = 394.29, M AE B107137 = 283.20 g/mol)
+
+##############################################################################
+MODEL 1 of 1: AE1 | 20.4   (AE1 | 20.4)   biotransformation ON
+##############################################################################
+  Scenario AE1 | 20.4
+    medium 11 time points | tissue 33 Diflufenican, 33 AE B107137 values | start:     0 /     0 umol/kg ww | end of exposure: 2.0013 d
+  Solver check (analytical vs. deSolve at start values): max. relative difference = 1.0e-10  -> OK
+
+Fitting AE1 | 20.4 (4 parameters: ku, ke, km, kem; data transformation: square root)
+  Method: parameter-space explorer (roughness 1, profiles on)
+  Starting round 1 with initial grid of 4096 parameter sets
+    Status: best fit so far is (minloglik) 46.82809
+  Starting round 2, refining a selection of 200 parameter sets, with 35 tries each
+    Status: 1 sets within total CI and 1 within inner. Best fit: 3.339431
+  Starting round 3, refining a selection of 200 parameter sets, with 35 tries each
+    Status: 3 sets within total CI and 1 within inner. Best fit: 1.040361
+  Starting round 4, refining a selection of 200 parameter sets, with 35 tries each
+    Status: 8 sets within total CI and 3 within inner. Best fit: 1.039607
+  Starting round 5, refining a selection of 200 parameter sets, with 35 tries each
+    Status: 33 sets within total CI and 8 within inner. Best fit: 1.039607
+  Starting round 6, refining a selection of 200 parameter sets, with 35 tries each
+    Status: 190 sets within total CI and 23 within inner. Best fit: 1.039607
+  Starting round 7, refining a selection of 238 parameter sets, with 20 tries each
+    Status: 549 sets within total CI and 58 within inner. Best fit: 1.039607
+  Starting round 8, refining a selection of 451 parameter sets, with 5 tries each
+    Status: 962 sets within total CI and 101 within inner. Best fit: 1.039607
+    Next round will focus on inner rim (outer rim has enough points)
+  Starting round 9, refining a selection of 200 parameter sets, with 15 tries each
+    Status: 1611 sets within total CI and 236 within inner. Best fit: 1.039607
+    Next round will focus on inner rim (outer rim has enough points)
+  Starting round 10, refining a selection of 402 parameter sets, with 5 tries each
+    Status: 2028 sets within total CI and 332 within inner. Best fit: 1.039607
+  Finished sampling, running a simplex optimisation ...
+    Status: 2029 sets within total CI and 333 within inner. Best fit: 1.039607
+  Starting round 11, creating the profile likelihoods for each parameter
+    Profile for ke extended to lower values (2 points)
+    Finished profiling, running a simplex on the best set found ...
+    Status: 2030 sets within total CI and 334 within inner. Best fit: 1.039607
+    Profiling has detected gaps between profile and sample, which requires extra sampling rounds.
+  Starting round 12, (extra 1) refining a selection of 53 parameter sets, with 40 tries each
+    Status: 3346 sets within total CI and 654 within inner. Best fit: 1.039607
+  Starting round 13, (extra 2) refining a selection of 2 parameter sets, with 40 tries each
+    Status: 3418 sets within total CI and 705 within inner. Best fit: 1.039607
+
+==============================================================================
+Results AE1 | 20.4
+==============================================================================
+Method        : parspace  (sample: 3620 sets in joint CI, 839 in inner CI)
+Units         : concentrations in umol/kg ww, time in days
+Minus log-likelihood: 1.039607   (AIC = 10.07921)
+R-square Diflufenican  :  0.936  (n = 33, transformed data)
+R-square AE B107137    :  0.683  (n = 33, transformed data)
+
+Best estimates and 95% CIs (profile likelihood)
+------------------------------------------------------------------------------
+ku   best:       1158 (     958.2 -  1407     ) fit: 1 (lin) 
+ke   best:      3.033 (    0.5645 -  4.63     ) fit: 1 (lin) 
+km   best:      2.577 (     1.601 - 4.642     ) fit: 1 (lin) 
+kem  best:      2.411 (     1.545 - 4.304     ) fit: 1 (lin) 
+------------------------------------------------------------------------------
+
+Derived quantities (CIs: range over the parameter sets within the 95% region)
+  BCF_parent                    206.4 (     187.7 - 225.8     )
+  t_half_parent_d              0.1236 (     0.102 - 0.1457    )
+  t95_parent_d                 0.5341 (    0.4406 - 0.6298    )
+  BCF_total_molar               426.9 (       387 - 469.4     )
+  fraction_biotransformed      0.4594 (    0.2763 - 0.9075    )
+  t_half_BTP_d                 0.2875 (    0.1558 - 0.4509    )
+  BTP_to_parent_ratio_ss        1.069 (    0.8732 - 1.264     )
+
+Calculating 95% CI and prediction bands from 963 parameter sets ...
+
+Goodness of fit (PPC acceptable >= 50%, NRMSE acceptable <= 50%, |PE| acceptable <= 20%; PE > 0 = overprediction)
+  state                  scenario                      n      R2    NRMSE%      PPC%       PE%
+  Diflufenican           all (pooled)                 33   0.936     28.2       100     -16.6 
+  Diflufenican           AE1 | 20.4                   33   0.936     28.2       100     -16.6 
+  AE B107137             all (pooled)                 33   0.683     38.6        97      10.5 
+  AE B107137             AE1 | 20.4                   33   0.683     38.6        97      10.5 
+  (! = outside the acceptance criterion; PE at the end of exposure, 'all' = mean over scenarios, ok only if every scenario is ok)
+Time required for AE1 | 20.4: 36.5 s
