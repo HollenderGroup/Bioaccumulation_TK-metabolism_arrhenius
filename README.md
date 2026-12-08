@@ -17,7 +17,7 @@ The key element of this repository is the R-integration of a one-compartment TK 
 | `TK_metabolism_validation_mesocosm.R` | Model validation under fluctuating temperatures (e.g., mesocosm data) |
 | `raths_dff_SI_B01.xlsx` | Input data: tissue and water concentrations |
 | `raths_dff_SI_B04.xlsx` | Input data: water temperatures (validation only) |
-| `Arrhenius_results.xlsx` | Arrhenius fit results (input for validation, if required) |
+| `raths_dff_arrhenius_result_SI_B5_B6` | Arrhenius fit results (input for validation, if required) |
 
 ---
 
